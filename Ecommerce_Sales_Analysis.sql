@@ -378,3 +378,203 @@ SELECT
     Total_Revenue
 FROM Ranking
 WHERE Product_Rank = 1;
+
+
+/*
+=========================================================
+SECTION 6: ADVANCED SALES ANALYSIS
+=========================================================
+*/
+
+-- 1. Monthly revenue trends
+WITH Monthly_Revenue AS (
+    SELECT
+        MONTH(O.OrderDate) AS Order_Month,
+        SUM(O.Quantity * P.Price) AS Total_Revenue
+    FROM Orders AS O
+    INNER JOIN Products AS P
+        ON O.ProductID = P.ProductID
+    GROUP BY MONTH(O.OrderDate)
+)
+SELECT
+    Order_Month,
+    Total_Revenue
+FROM Monthly_Revenue
+ORDER BY Order_Month;
+
+
+-- 2. Month-over-month revenue growth
+WITH Monthly_Revenue AS (
+    SELECT
+        MONTH(O.OrderDate) AS Order_Month,
+        SUM(O.Quantity * P.Price) AS Total_Revenue
+    FROM Orders AS O
+    INNER JOIN Products AS P
+        ON O.ProductID = P.ProductID
+    GROUP BY MONTH(O.OrderDate)
+),
+Revenue_Comparison AS (
+    SELECT
+        Order_Month,
+        Total_Revenue,
+        LAG(Total_Revenue) OVER (
+            ORDER BY Order_Month
+        ) AS Previous_Revenue
+    FROM Monthly_Revenue
+)
+SELECT
+    Order_Month,
+    Total_Revenue,
+    Previous_Revenue,
+    ROUND(
+        (Total_Revenue - Previous_Revenue)
+        / NULLIF(Previous_Revenue, 0) * 100,
+        2
+    ) AS MoM_Growth_Percent
+FROM Revenue_Comparison
+ORDER BY Order_Month;
+
+
+-- 3. Identify products generating above-average revenue
+WITH Product_Revenue AS (
+    SELECT
+        P.ProductName,
+        SUM(O.Quantity * P.Price) AS Total_Revenue
+    FROM Products AS P
+    INNER JOIN Orders AS O
+        ON P.ProductID = O.ProductID
+    GROUP BY P.ProductID, P.ProductName
+)
+SELECT
+    ProductName,
+    Total_Revenue
+FROM Product_Revenue
+WHERE Total_Revenue > (
+    SELECT AVG(Total_Revenue)
+    FROM Product_Revenue
+)
+ORDER BY Total_Revenue DESC;
+
+
+-- 4. Customer spending segmentation
+WITH Customer_Spending AS (
+    SELECT
+        C.CustomerID,
+        C.CustomerName,
+        SUM(O.Quantity * P.Price) AS Total_Spending
+    FROM Customers AS C
+    INNER JOIN Orders AS O
+        ON C.CustomerID = O.CustomerID
+    INNER JOIN Products AS P
+        ON O.ProductID = P.ProductID
+    GROUP BY C.CustomerID, C.CustomerName
+),
+Segmentation AS (
+    SELECT
+        CustomerID,
+        CustomerName,
+        Total_Spending,
+        CASE
+            WHEN Total_Spending >= 700000 THEN 'High Value'
+            WHEN Total_Spending >= 300000 THEN 'Medium Value'
+            ELSE 'Low Value'
+        END AS Customer_Segment
+    FROM Customer_Spending
+)
+SELECT
+    CustomerName,
+    Total_Spending,
+    Customer_Segment
+FROM Segmentation
+ORDER BY Total_Spending DESC;
+
+
+-- 5. Revenue contribution by customer segment
+WITH Customer_Spending AS (
+    SELECT
+        C.CustomerID,
+        C.CustomerName,
+        SUM(O.Quantity * P.Price) AS Total_Spending
+    FROM Customers AS C
+    INNER JOIN Orders AS O
+        ON C.CustomerID = O.CustomerID
+    INNER JOIN Products AS P
+        ON O.ProductID = P.ProductID
+    GROUP BY C.CustomerID, C.CustomerName
+),
+Segmentation AS (
+    SELECT
+        CustomerID,
+        CustomerName,
+        Total_Spending,
+        CASE
+            WHEN Total_Spending >= 700000 THEN 'High Value'
+            WHEN Total_Spending >= 300000 THEN 'Medium Value'
+            ELSE 'Low Value'
+        END AS Customer_Segment
+    FROM Customer_Spending
+),
+Total_Revenue AS (
+    SELECT SUM(Total_Spending) AS Grand_Total
+    FROM Segmentation
+)
+SELECT
+    S.Customer_Segment,
+    COUNT(*) AS Number_of_Customers,
+    SUM(S.Total_Spending) AS Revenue_By_Segment,
+    AVG(S.Total_Spending) AS Average_Spending,
+    ROUND(
+        SUM(S.Total_Spending) / T.Grand_Total * 100,
+        2
+    ) AS Revenue_Contribution
+FROM Segmentation AS S
+CROSS JOIN Total_Revenue AS T
+GROUP BY S.Customer_Segment, T.Grand_Total
+ORDER BY Revenue_By_Segment DESC;
+
+
+-- 6. Rank customers within each spending segment
+WITH Customer_Spending AS (
+    SELECT
+        C.CustomerID,
+        C.CustomerName,
+        SUM(O.Quantity * P.Price) AS Total_Spending
+    FROM Customers AS C
+    INNER JOIN Orders AS O
+        ON C.CustomerID = O.CustomerID
+    INNER JOIN Products AS P
+        ON O.ProductID = P.ProductID
+    GROUP BY C.CustomerID, C.CustomerName
+),
+Segmentation AS (
+    SELECT
+        CustomerID,
+        CustomerName,
+        Total_Spending,
+        CASE
+            WHEN Total_Spending >= 700000 THEN 'High Value'
+            WHEN Total_Spending >= 300000 THEN 'Medium Value'
+            ELSE 'Low Value'
+        END AS Customer_Segment
+    FROM Customer_Spending
+),
+Ranking AS (
+    SELECT
+        CustomerName,
+        Customer_Segment,
+        Total_Spending,
+        DENSE_RANK() OVER (
+            PARTITION BY Customer_Segment
+            ORDER BY Total_Spending DESC
+        ) AS Spending_Rank
+    FROM Segmentation
+)
+SELECT
+    CustomerName,
+    Customer_Segment,
+    Total_Spending,
+    Spending_Rank
+FROM Ranking
+WHERE Spending_Rank <= 2
+ORDER BY Customer_Segment, Spending_Rank;
+
