@@ -52,6 +52,61 @@ CREATE TABLE Orders (
         CHECK (Quantity > 0)
 );
 
+/*
+=========================================================
+SECTION 0B: INSERT SAMPLE DATA
+=========================================================
+*/
+
+-- 1. Insert customers
+INSERT INTO Customers (CustomerID, CustomerName, City)
+VALUES
+(1, 'James', 'Lagos'),
+(2, 'Sarah', 'Abuja'),
+(3, 'David', 'Port Harcourt'),
+(4, 'Grace', 'Lagos'),
+(5, 'Peter', 'Ibadan');
+
+
+-- 2. Insert products
+INSERT INTO Products (ProductID, ProductName, Category, Price)
+VALUES
+('P01', 'Laptop', 'Electronics', 500000),
+('P02', 'Phone', 'Electronics', 250000),
+('P03', 'Mouse', 'Accessories', 15000),
+('P04', 'Keyboard', 'Accessories', 30000),
+('P05', 'Monitor', 'Electronics', 150000);
+
+
+-- 3. Insert orders
+INSERT INTO Orders
+(OrderID, CustomerID, ProductID, Quantity, OrderDate)
+VALUES
+(101, 1, 'P01', 1, '2026-01-15'),
+(102, 2, 'P02', 2, '2026-01-20'),
+(103, 1, 'P03', 2, '2026-02-05'),
+(104, 3, 'P04', 1, '2026-02-12'),
+(105, 5, 'P05', 2, '2026-02-20'),
+(106, 2, 'P03', 3, '2026-03-03'),
+(107, 1, 'P02', 1, '2026-03-08'),
+(108, 4, 'P01', 1, '2026-03-15'),
+(109, 3, 'P05', 1, '2026-03-20'),
+(110, 5, 'P04', 2, '2026-03-25');
+
+
+-- Verify customer records
+SELECT * FROM Customers;
+
+-- Verify product records
+SELECT * FROM Products;
+
+-- Verify order records
+SELECT * FROM Orders;
+
+-- Confirm record counts
+SELECT COUNT(*) AS Total_Customers FROM Customers;
+SELECT COUNT(*) AS Total_Products FROM Products;
+SELECT COUNT(*) AS Total_Orders FROM Orders;
 
 /*
 =========================================================
