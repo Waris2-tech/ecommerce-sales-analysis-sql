@@ -51,3 +51,53 @@ FROM Orders;
 SELECT DISTINCT Category
 FROM Products;
 
+
+/*
+=========================================================
+SECTION 2: DATA QUALITY ASSESSMENT
+=========================================================
+*/
+
+-- 1. Check for duplicate Order IDs
+SELECT
+    OrderID,
+    COUNT(*) AS Duplicate_Count
+FROM Orders
+GROUP BY OrderID
+HAVING COUNT(*) > 1;
+
+
+-- 2. Check for missing values in Orders
+SELECT *
+FROM Orders
+WHERE CustomerID IS NULL
+   OR ProductID IS NULL
+   OR Quantity IS NULL
+   OR OrderDate IS NULL;
+
+
+-- 3. Check for invalid quantities
+SELECT *
+FROM Orders
+WHERE Quantity <= 0;
+
+
+-- 4. Check for invalid customer references
+SELECT
+    O.OrderID,
+    O.CustomerID
+FROM Orders AS O
+LEFT JOIN Customers AS C
+    ON O.CustomerID = C.CustomerID
+WHERE C.CustomerID IS NULL;
+
+
+-- 5. Check for invalid product references
+SELECT
+    O.OrderID,
+    O.ProductID
+FROM Orders AS O
+LEFT JOIN Products AS P
+    ON O.ProductID = P.ProductID
+WHERE P.ProductID IS NULL;
+
