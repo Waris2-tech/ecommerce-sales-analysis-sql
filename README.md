@@ -76,6 +76,7 @@ Customers were classified according to their total spending:
 
 - `Ecommerce_Sales_Analysis.sql` — Database setup, sample data, data quality checks, and SQL analysis queries.
 - `README.md` — Project documentation.
+-  [SQL Project Report (PDF)](SQL_Project_Report.pdf)
 
 ## Dataset Information
 
