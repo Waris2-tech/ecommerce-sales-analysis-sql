@@ -1,4 +1,58 @@
 
+
+/*
+=========================================================
+PROJECT: E-COMMERCE SALES ANALYSIS
+DATABASE SETUP
+SQL DIALECT: MySQL
+=========================================================
+*/
+
+-- 1. Create the database
+CREATE DATABASE Ecommerce_Sales_DB;
+
+-- 2. Select the database
+USE Ecommerce_Sales_DB;
+
+
+-- 3. Create Customers table
+CREATE TABLE Customers (
+    CustomerID INT PRIMARY KEY,
+    CustomerName VARCHAR(100) NOT NULL,
+    City VARCHAR(100) NOT NULL
+);
+
+
+-- 4. Create Products table
+CREATE TABLE Products (
+    ProductID VARCHAR(10) PRIMARY KEY,
+    ProductName VARCHAR(100) NOT NULL,
+    Category VARCHAR(100) NOT NULL,
+    Price DECIMAL(12,2) NOT NULL
+);
+
+
+-- 5. Create Orders table
+CREATE TABLE Orders (
+    OrderID INT PRIMARY KEY,
+    CustomerID INT NOT NULL,
+    ProductID VARCHAR(10) NOT NULL,
+    Quantity INT NOT NULL,
+    OrderDate DATE NOT NULL,
+
+    CONSTRAINT fk_orders_customers
+        FOREIGN KEY (CustomerID)
+        REFERENCES Customers(CustomerID),
+
+    CONSTRAINT fk_orders_products
+        FOREIGN KEY (ProductID)
+        REFERENCES Products(ProductID),
+
+    CONSTRAINT chk_order_quantity
+        CHECK (Quantity > 0)
+);
+
+
 /*
 =========================================================
 PROJECT: E-COMMERCE SALES ANALYSIS USING SQL
