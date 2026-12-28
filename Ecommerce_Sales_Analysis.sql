@@ -260,3 +260,121 @@ INNER JOIN Products AS P
     ON O.ProductID = P.ProductID
 GROUP BY C.City
 ORDER BY Total_Revenue DESC;
+
+
+/*
+=========================================================
+SECTION 5: PRODUCT AND CATEGORY PERFORMANCE ANALYSIS
+=========================================================
+*/
+
+-- 1. Calculate total revenue and quantity by product
+SELECT
+    P.ProductID,
+    P.ProductName,
+    P.Category,
+    SUM(O.Quantity) AS Total_Quantity_Sold,
+    SUM(O.Quantity * P.Price) AS Total_Revenue
+FROM Products AS P
+INNER JOIN Orders AS O
+    ON P.ProductID = O.ProductID
+GROUP BY P.ProductID, P.ProductName, P.Category
+ORDER BY Total_Revenue DESC;
+
+
+-- 2. Calculate revenue contribution by product
+WITH Product_Revenue AS (
+    SELECT
+        P.ProductID,
+        P.ProductName,
+        SUM(O.Quantity * P.Price) AS Total_Revenue
+    FROM Products AS P
+    INNER JOIN Orders AS O
+        ON P.ProductID = O.ProductID
+    GROUP BY P.ProductID, P.ProductName
+)
+SELECT
+    ProductName,
+    Total_Revenue,
+    ROUND(
+        Total_Revenue /
+        (SELECT SUM(Total_Revenue) FROM Product_Revenue) * 100,
+        2
+    ) AS Revenue_Contribution
+FROM Product_Revenue
+ORDER BY Total_Revenue DESC;
+
+
+-- 3. Calculate average revenue per order line by product
+SELECT
+    P.ProductName,
+    ROUND(
+        AVG(O.Quantity * P.Price), 2
+    ) AS Average_Order_Revenue
+FROM Products AS P
+INNER JOIN Orders AS O
+    ON P.ProductID = O.ProductID
+GROUP BY P.ProductID, P.ProductName
+ORDER BY Average_Order_Revenue DESC;
+
+
+-- 4. Rank products by revenue within each category
+WITH Product_Revenue AS (
+    SELECT
+        P.Category,
+        P.ProductID,
+        P.ProductName,
+        SUM(O.Quantity * P.Price) AS Total_Revenue
+    FROM Products AS P
+    INNER JOIN Orders AS O
+        ON P.ProductID = O.ProductID
+    GROUP BY P.Category, P.ProductID, P.ProductName
+),
+Ranking AS (
+    SELECT
+        Category,
+        ProductName,
+        Total_Revenue,
+        DENSE_RANK() OVER (
+            PARTITION BY Category
+            ORDER BY Total_Revenue DESC
+        ) AS Product_Rank
+    FROM Product_Revenue
+)
+SELECT
+    Category,
+    ProductName,
+    Total_Revenue,
+    Product_Rank
+FROM Ranking
+ORDER BY Category, Product_Rank;
+
+
+-- 5. Identify the highest-revenue product in each category
+WITH Product_Revenue AS (
+    SELECT
+        P.Category,
+        P.ProductName,
+        SUM(O.Quantity * P.Price) AS Total_Revenue
+    FROM Products AS P
+    INNER JOIN Orders AS O
+        ON P.ProductID = O.ProductID
+    GROUP BY P.Category, P.ProductID, P.ProductName
+),
+Ranking AS (
+    SELECT
+        Category,
+        ProductName,
+        Total_Revenue,
+        DENSE_RANK() OVER (
+            PARTITION BY Category
+            ORDER BY Total_Revenue DESC
+        ) AS Product_Rank
+    FROM Product_Revenue
+)
+SELECT
+    Category,
+    ProductName,
+    Total_Revenue
+FROM Ranking
+WHERE Product_Rank = 1;
