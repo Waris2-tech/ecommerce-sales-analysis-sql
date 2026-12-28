@@ -89,4 +89,4 @@ Revenue is calculated as:
 
 This project demonstrates how SQL can be used to explore relational databases, assess data quality, analyze sales performance, identify customer patterns, and communicate business insights.
 
-It represents a practical application of SQL for entry-level data analysis.
+It represents a practical application of SQL.
