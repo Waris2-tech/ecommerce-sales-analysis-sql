@@ -177,3 +177,86 @@ INNER JOIN Products AS P
 GROUP BY MONTH(O.OrderDate)
 ORDER BY Order_Month;
 
+
+/*
+=========================================================
+SECTION 4: CUSTOMER ANALYSIS
+=========================================================
+*/
+
+-- 1. Calculate total spending and order count per customer
+SELECT
+    C.CustomerID,
+    C.CustomerName,
+    COUNT(O.OrderID) AS Total_Orders,
+    COALESCE(
+        SUM(O.Quantity * P.Price), 0
+    ) AS Total_Spending
+FROM Customers AS C
+LEFT JOIN Orders AS O
+    ON C.CustomerID = O.CustomerID
+LEFT JOIN Products AS P
+    ON O.ProductID = P.ProductID
+GROUP BY C.CustomerID, C.CustomerName
+ORDER BY Total_Spending DESC;
+
+
+-- 2. Rank customers by total spending
+WITH Customer_Revenue AS (
+    SELECT
+        C.CustomerID,
+        C.CustomerName,
+        COALESCE(
+            SUM(O.Quantity * P.Price), 0
+        ) AS Total_Spending
+    FROM Customers AS C
+    LEFT JOIN Orders AS O
+        ON C.CustomerID = O.CustomerID
+    LEFT JOIN Products AS P
+        ON O.ProductID = P.ProductID
+    GROUP BY C.CustomerID, C.CustomerName
+)
+SELECT
+    CustomerName,
+    Total_Spending,
+    DENSE_RANK() OVER (
+        ORDER BY Total_Spending DESC
+    ) AS Spending_Rank
+FROM Customer_Revenue
+ORDER BY Spending_Rank;
+
+
+-- 3. Identify customers who have never placed an order
+SELECT
+    C.CustomerID,
+    C.CustomerName
+FROM Customers AS C
+LEFT JOIN Orders AS O
+    ON C.CustomerID = O.CustomerID
+WHERE O.OrderID IS NULL;
+
+
+-- 4. Identify customers with more than one order
+SELECT
+    C.CustomerName,
+    COUNT(O.OrderID) AS Total_Orders
+FROM Customers AS C
+INNER JOIN Orders AS O
+    ON C.CustomerID = O.CustomerID
+GROUP BY C.CustomerID, C.CustomerName
+HAVING COUNT(O.OrderID) > 1
+ORDER BY Total_Orders DESC;
+
+
+-- 5. Calculate customer spending by city
+SELECT
+    C.City,
+    COUNT(DISTINCT C.CustomerID) AS Number_of_Customers,
+    SUM(O.Quantity * P.Price) AS Total_Revenue
+FROM Customers AS C
+INNER JOIN Orders AS O
+    ON C.CustomerID = O.CustomerID
+INNER JOIN Products AS P
+    ON O.ProductID = P.ProductID
+GROUP BY C.City
+ORDER BY Total_Revenue DESC;
